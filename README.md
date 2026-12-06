@@ -1,26 +1,74 @@
 # Deckcord
-## Discord on the Deck, made easy
+
+Discord on the Steam Deck, in Game Mode.
+
+This is a maintained fork of [marios8543/Deckcord](https://github.com/marios8543/Deckcord). The goal is a Deckcord that is safe and stable to use and that makes it into the Decky Store.
 
 ## Features
-- Runs web discord as a separate tab in the background.
-- Open/Close easily while in-game from the main menu.
-- Mute/Deafen/Disconnect and check members in your channel from the QAM.
-- One-button post steam screenshots to your recent channels.
-- Show your current game as playing status.
-- Get notifications for DMs and pings in-game.
-- Push-to-talk support, with physical keybind to rear buttons. (R5 Button)
-- [Vencord](https://vencord.dev/) gets injected automatically before discord is loaded. It's needed to access a lot of the functionality that allows the plugin to do cool stuff, but also gives ya access to tons of other cool stuff.
-- Working screenshare with audio
 
-## How to install  
-1. Enable *Developer Mode* in Decky General settings.
-2. Go to Developer in Decky settings.
-3. Type `http://tzatzikiweeb.moe/Deckcord.zip` in *Install Plugin from URL* and press install
+- Runs web Discord as a separate tab in the background.
+- Open and close it from the Steam menu while in game.
+- Mute, deafen, disconnect and see the members of your voice channel from the Quick Access Menu.
+- Post Steam screenshots to your recent channels with one button.
+- Shows your current game as your Discord status.
+- Notifications for DMs and pings while in game.
+- Push-to-talk on the R5 rear button.
+- Screenshare with audio.
+- [Vencord](https://vencord.dev/) is injected automatically before Discord loads. Deckcord needs it for most of its features, and you get Vencord's plugins on top.
 
-### Deckcord is provided with no gurantee as for its functionality, and I offer no "official" support for it. You can ask in the relevant thread on the [Decky Discord](https://discord.com/invite/U88fbeHyzt) and I will try to help if it's something simple. If it breaks, I will try to fix it, but that's it.
+## Installation
+
+Deckcord is installed from this repository's [GitHub releases](https://github.com/PatrickLaabs/Deckcord/releases). There is no other official download.
+
+1. Install [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) if you don't have it yet.
+2. In Game Mode, open the Quick Access Menu (`…` button), go to the Decky tab and open its settings (cog icon).
+3. Under **General**, turn on **Developer Mode**.
+4. Open the new **Developer** section and enter this URL under **Install Plugin from URL**:
+
+   ```
+   https://github.com/PatrickLaabs/Deckcord/releases/latest/download/Deckcord.zip
+   ```
+
+5. Press **Install** and confirm.
+6. Open **Discord** from the Steam menu and log in (QR code login works).
+
+To update, install from the same URL again. It always points to the newest release.
+
+### Upgrading from the original Deckcord
+
+Uninstall the old Deckcord in Decky first, then install from the URL above. Older guides point to `tzatzikiweeb.moe`; that download belongs to the original project and is not covered by this fork.
+
+### Development builds
+
+Every push builds the plugin with GitHub Actions. Open a run under [Actions](https://github.com/PatrickLaabs/Deckcord/actions), download the `Deckcord` artifact and install the zip from **Developer → Install Plugin from ZIP**. These builds are untested.
+
+## Security
+
+- Deckcord's backend listens only on `127.0.0.1` (ports 65123 and 65124) and accepts connections only from the Discord tab (`https://discord.com`). Other devices on your network cannot reach it.
+- Screenshare runs directly between the Deck and the Discord tab, without any external STUN/TURN server.
+- Vencord is downloaded from its official build repository (`Vencord/builds`) each time Deckcord starts.
+
+Found a security problem? Please report it privately via [GitHub security advisories](https://github.com/PatrickLaabs/Deckcord/security/advisories/new) rather than a public issue.
+
+## Building
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+decky plugin build .   # needs the Decky CLI and Docker for the GStreamer backend
+```
+
+## Support
+
+Please open an [issue](https://github.com/PatrickLaabs/Deckcord/issues) with your SteamOS version, Decky Loader version, Deckcord version and, if possible, the plugin log (Decky settings → Developer → log viewer, or `~/homebrew/logs/Deckcord/`).
 
 ## Credits
-- Huge thanks to [@aagaming](https://github.com/AAGaming00) for his enormous contributions towards getting mic working on the SteamClient tab, as well as his general support throughout the development of this plugin.
-- Huge thanks to [@Epictek](https://github.com/Epictek) for his help in getting QR Code login working.
 
-- Huge thanks to [@jessebofill](https://github.com/jessebofill) for the menu patching code.
+- [@marios8543](https://github.com/marios8543) for creating Deckcord.
+- [@aagaming](https://github.com/AAGaming00) for getting the mic working on the SteamClient tab and for ongoing support.
+- [@Epictek](https://github.com/Epictek) for QR code login.
+- [@jessebofill](https://github.com/jessebofill) for the menu patching code.
+
+## License
+
+BSD-3-Clause, see [LICENSE](LICENSE).

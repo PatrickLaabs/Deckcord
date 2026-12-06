@@ -1,10 +1,15 @@
-name: dev-build
-run-name: Build plugin for development
+name: build
+run-name: Build plugin (${{ github.ref_name }})
+
 on:
   push:
-    branches:
-      - main
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-plugin:
@@ -13,34 +18,56 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup latest Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: latest
+          node-version: 22
 
-      - name: Setup PNPM@9
+      - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: '9.4.0'
+          version: 9
 
-      - name: Build frontend from source
+      - name: Build frontend
         run: |
-          pnpm i
+          pnpm install --frozen-lockfile
           pnpm run build
 
-      - name: Download Decky Plugin CLI
+      - name: Download Decky plugin CLI
         run: |
-          mkdir $(pwd)/cli
-          curl -L -o $(pwd)/cli/decky "https://github.com/SteamDeckHomebrew/cli/releases/latest/download/decky-linux-x86_64"
-          chmod +x $(pwd)/cli/decky
+          mkdir -p "$PWD/cli"
+          curl -fsSL -o "$PWD/cli/decky" "https://github.com/SteamDeckHomebrew/cli/releases/latest/download/decky-linux-x86_64"
+          chmod +x "$PWD/cli/decky"
 
       - name: Build plugin
         run: |
-          $(pwd)/cli/decky plugin build $(pwd)
-          unzip out/${{ github.event.repository.name }}.zip -d out/${{ github.event.repository.name }}
+          "$PWD/cli/decky" plugin build "$PWD"
+          # The release asset always gets the same name, so the install URL
+          # .../releases/latest/download/Deckcord.zip stays stable.
+          zip_file="$(ls out/*.zip | head -n 1)"
+          mv "$zip_file" out/Deckcord.zip
+          unzip -l out/Deckcord.zip
 
-      - name: Upload plugin
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event.repository.name }}
-          path: out/${{ github.event.repository.name }}/*
+          name: Deckcord
+          path: out/Deckcord.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-plugin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Deckcord
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Deckcord.zip
+          generate_release_notes: true
