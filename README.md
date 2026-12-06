@@ -16,6 +16,23 @@ This is a maintained fork of [marios8543/Deckcord](https://github.com/marios8543
 - Screenshare with audio.
 - [Vencord](https://vencord.dev/) is injected automatically before Discord loads. Deckcord needs it for most of its features, and you get Vencord's plugins on top.
 
+## Controls
+
+While Discord is open, the controller drives Discord's own keyboard navigation. Touch keeps working as before.
+
+| Button | Action |
+| --- | --- |
+| D-pad / left stick | Move (arrow keys) |
+| A | Select / send (Enter) |
+| B | Back / close (Escape) |
+| X / View | Next / previous element (Tab / Shift+Tab) |
+| Y | Quick switcher: jump to a server, channel or DM by name (Ctrl+K) |
+| Menu (☰) | Write a message: focuses the text box and opens the keyboard |
+| L1 / R1 | Previous / next channel |
+| L2 / R2 | Scroll the chat up / down |
+
+The rear buttons stay free; R5 is used for push-to-talk.
+
 ## Installation
 
 Deckcord is installed from this repository's [GitHub releases](https://github.com/PatrickLaabs/Deckcord/releases). There is no other official download.

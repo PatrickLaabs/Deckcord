@@ -1,8 +1,11 @@
 import { call, toaster } from "@decky/api"
 import { Router } from "@decky/ui"
 import { useLayoutEffect } from "react"
+import { useGamepadNavigation } from "../hooks/useGamepadNavigation"
 
 export const DiscordTab = () => {
+    useGamepadNavigation(true);
+
     useLayoutEffect(() => {
         call<[], any>("get_state").then(res => {
             const state = res;

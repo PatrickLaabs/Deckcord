@@ -51,8 +51,54 @@ async def stream_watcher(stream, is_err=False):
             logger.debug(line)
 
 
+# The CDP handle of the Discord tab, used to forward gamepad input as real
+# (trusted) key events. Set on every (re)initialization.
+DISCORD_TAB = None
+
+# CDP modifier bits
+ALT, CTRL, SHIFT = 1, 2, 8
+
+# action -> (key, code, windowsVirtualKeyCode, modifiers)
+GAMEPAD_KEYS = {
+    "up": ("ArrowUp", "ArrowUp", 38, 0),
+    "down": ("ArrowDown", "ArrowDown", 40, 0),
+    "left": ("ArrowLeft", "ArrowLeft", 37, 0),
+    "right": ("ArrowRight", "ArrowRight", 39, 0),
+    "confirm": ("Enter", "Enter", 13, 0),
+    "back": ("Escape", "Escape", 27, 0),
+    "next": ("Tab", "Tab", 9, 0),
+    "prev": ("Tab", "Tab", 9, SHIFT),
+    "page_up": ("PageUp", "PageUp", 33, 0),
+    "page_down": ("PageDown", "PageDown", 34, 0),
+    "prev_channel": ("ArrowUp", "ArrowUp", 38, ALT),
+    "next_channel": ("ArrowDown", "ArrowDown", 40, ALT),
+    "prev_server": ("ArrowUp", "ArrowUp", 38, CTRL | ALT),
+    "next_server": ("ArrowDown", "ArrowDown", 40, CTRL | ALT),
+    "quick_switcher": ("k", "KeyK", 75, CTRL),
+}
+
+
+async def send_key(tab: Tab, key, code, vk, modifiers):
+    down = {
+        "type": "keyDown" if key == "Enter" and not modifiers else "rawKeyDown",
+        "key": key,
+        "code": code,
+        "windowsVirtualKeyCode": vk,
+        "nativeVirtualKeyCode": vk,
+        "modifiers": modifiers,
+    }
+    if down["type"] == "keyDown":
+        down["text"] = "\r"
+
+    await tab._send_devtools_cmd({"method": "Input.dispatchKeyEvent", "params": down}, False)
+    await tab._send_devtools_cmd({"method": "Input.dispatchKeyEvent", "params": {
+        **{k: v for k, v in down.items() if k != "text"}, "type": "keyUp"}}, False)
+
+
 async def initialize():
+    global DISCORD_TAB
     tab = await create_discord_tab()
+    DISCORD_TAB = tab
     await setup_discord_tab(tab)
     await boot_discord(tab)
 
@@ -204,6 +250,27 @@ class Plugin:
     async def disconnect_vc(cls):
         logger.info("Disconnecting vc")
         return await cls.evt_handler.disconnect_vc()
+
+    @classmethod
+    async def gamepad_action(cls, action):
+        tab = DISCORD_TAB
+        if tab is None or tab.websocket is None or tab.websocket.closed:
+            return False
+
+        if action == "compose":
+            # focus the message box and bring up the Steam keyboard
+            await tab.evaluate(
+                "document.querySelector('[role=\"textbox\"]')?.focus()")
+            await cls.shared_js_tab.ensure_open()
+            await setOSK(cls.shared_js_tab, True)
+            return True
+
+        if action not in GAMEPAD_KEYS:
+            logger.warning(f"Unknown gamepad action {action!r}")
+            return False
+
+        await send_key(tab, *GAMEPAD_KEYS[action])
+        return True
 
     @classmethod
     async def set_ptt(cls, value):
