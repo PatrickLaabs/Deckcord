@@ -45,7 +45,9 @@ jobs:
           # The release asset always gets the same name, so the install URL
           # .../releases/latest/download/Deckcord.zip stays stable.
           zip_file="$(ls out/*.zip | head -n 1)"
-          mv "$zip_file" out/Deckcord.zip
+          if [ "$zip_file" != "out/Deckcord.zip" ]; then
+            mv "$zip_file" out/Deckcord.zip
+          fi
           unzip -l out/Deckcord.zip
 
       - name: Upload build artifact
