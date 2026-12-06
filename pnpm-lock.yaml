@@ -14,9 +14,6 @@ importers:
       '@decky/ui':
         specifier: ^4.11.6
         version: 4.11.6
-      decky-frontend-lib:
-        specifier: ^3.25.0
-        version: 3.25.0
       react-icons:
         specifier: ^4.4.0
         version: 4.12.0(react@19.2.4)
@@ -544,9 +541,6 @@ packages:
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
-
-  decky-frontend-lib@3.25.0:
-    resolution: {integrity: sha512-2lBoHS2AIRmuluq/bGdHBz+uyToQE7k3K/vDq1MQbDZ4eC+8CGDuh2T8yZOj3D0yjGP2MdikNNAWPA9Z5l2qDg==}
 
   deepmerge@4.3.1:
     resolution: {integrity: sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==}
@@ -1530,8 +1524,6 @@ snapshots:
       which: 2.0.2
 
   csstype@3.2.3: {}
-
-  decky-frontend-lib@3.25.0: {}
 
   deepmerge@4.3.1: {}
 

@@ -1,11 +1,11 @@
 {
   "name": "Deckcord",
-  "author": "marios8543",
+  "author": "marios8543, PatrickLaabs",
   "api_version": 1,
   "flags": [],
   "publish": {
     "tags": ["discord", "chat"],
-    "description": "Easy access to Discord",
+    "description": "Discord in Game Mode: voice controls, notifications, screenshots and screenshare from the Quick Access Menu",
     "image": "https://opengraph.githubassets.com/1/SteamDeckHomebrew/PluginLoader"
   }
 }
