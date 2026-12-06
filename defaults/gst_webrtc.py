@@ -19,8 +19,7 @@ from gi.repository import Gst, GstWebRTC, GstSdp # type: ignore
 ALLOWED_ORIGINS = {"https://discord.com"}
 
 PIPELINE_DESC = """
-  webrtcbin name=send latency=0 stun-server=stun://stun.l.google.com:19302
-  turn-server=turn://gstreamer:IsGreatWhenYouCanGetItToWork@webrtc.nirbheek.in:3478
+  webrtcbin name=send latency=0
   pipewiresrc do-timestamp=true ! videoconvert ! queue !
   vp8enc deadline=1 keyframe-max-dist=2000 ! rtpvp8pay picture-id-mode=15-bit !
   queue ! application/x-rtp,media=video,encoding-name=VP8,payload={video_pt} ! send.

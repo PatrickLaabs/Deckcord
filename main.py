@@ -14,7 +14,8 @@ from subprocess import PIPE
 
 import sys
 
-from decky import logger, DECKY_PLUGIN_DIR, emit  # type: ignore
+from decky import logger, DECKY_PLUGIN_DIR, DECKY_USER, DECKY_USER_HOME, emit  # type: ignore
+from pwd import getpwnam
 from logging import INFO
 
 sys.path.append(DECKY_PLUGIN_DIR)
@@ -29,6 +30,9 @@ from tab_utils.cdp import Tab, get_tab
 from discord_client.event_handler import EventHandler
 
 logger.setLevel(INFO)
+
+USER_UID = getpwnam(DECKY_USER).pw_uid
+USER_RUNTIME_DIR = f"/run/user/{USER_UID}"
 
 # The backend is only meant to be reached by the Discord tab running inside
 # the Steam client on this device.
@@ -66,18 +70,22 @@ async def watchdog(tab: Tab):
             await tab.open_websocket()
             logger.info("Reconnected")
 
-        except:
+        except Exception as e:
+            logger.warning(f"Could not reconnect to the Discord tab: {e!r}")
             break
 
     logger.info("Discord has died. Re-initializing...")
 
+    delay = 1
     while True:
         try:
             await initialize()
             break
 
-        except:
-            await sleep(1)
+        except Exception as e:
+            logger.error(f"Re-initializing Discord failed, retrying in {delay}s: {e!r}")
+            await sleep(delay)
+            delay = min(delay * 2, 30)
 
 
 class Plugin:
@@ -127,9 +135,9 @@ class Plugin:
                 "GST_PLUGIN_PATH": str(Path(DECKY_PLUGIN_DIR) / "bin/gstreamer-1.0"),
                 "GST_VAAPI_ALL_DRIVERS": "1",
                 "OPENSSL_CONF": "/etc/ssl/openssl.cnf",
-                "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
-                "XDG_RUNTIME_DIR": "/run/user/1000",
-                "XDG_DATA_DIRS": "/home/deck/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share",
+                "DBUS_SESSION_BUS_ADDRESS": f"unix:path={USER_RUNTIME_DIR}/bus",
+                "XDG_RUNTIME_DIR": USER_RUNTIME_DIR,
+                "XDG_DATA_DIRS": f"{DECKY_USER_HOME}/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share",
                 "LIBVA_DRIVER_NAME": "radeonsi",
             },
             stdout=PIPE,

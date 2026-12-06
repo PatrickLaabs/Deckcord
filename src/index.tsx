@@ -229,7 +229,9 @@ export default definePlugin(() => {
     icon: <FaDiscord />,
     onDismount() {
       unpatchMenu();
-      removeEventListener("webrtc", webrtcEventListener);
+      // must match the event name used in addEventListener above
+      removeEventListener("state", webrtcEventListener);
+      routerHook.removeRoute("/discord");
       try {
         appLifetimeUnregister();
         settingsChangeUnregister();
