@@ -64,15 +64,20 @@ const Content = () => {
         }}
       >
         <h2>Not logged in!</h2>
+        {/* The Steam main menu entry depends on patching Valve's UI and can
+            break with Steam updates, so always offer a direct way in. */}
+        <div style={{ marginBottom: "12px", paddingRight: "15px" }}>
+          <OpenDiscordButton />
+        </div>
         <h3>
-          Open{" "}
+          Open Discord and log in (QR code works). You can also use the{" "}
           <b>
             <FaDiscord />
             Discord
           </b>{" "}
-          from the Steam Menu and login.
+          entry in the Steam menu.
         </h3>
-        <h4>If you did not logout, just wait for a few seconds.</h4>
+        <h4>If you did not log out, just wait for a few seconds.</h4>
       </div>
     );
   } else {
