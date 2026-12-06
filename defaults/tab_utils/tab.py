@@ -3,7 +3,12 @@ from pathlib import Path
 from aiohttp import ClientSession # type: ignore
 from .cdp import Tab, get_tab, get_tab_lambda
 from asyncio import sleep
+from logging import getLogger
 from ssl import create_default_context
+
+log = getLogger("deckcord")
+
+VENCORD_URL = "https://raw.githubusercontent.com/Vencord/builds/main/browser.js"
 
 async def create_discord_tab():
     while True:
@@ -11,8 +16,8 @@ async def create_discord_tab():
             tab = await get_tab("SharedJSContext")
             break
 
-        except:
-            await sleep(0.1)
+        except Exception:
+            await sleep(0.5)
 
     await tab.open_websocket()
 
@@ -53,17 +58,26 @@ async def create_discord_tab():
                 await tab.close_websocket()
                 return discord_tab
 
-        except:
-            pass
+        except Exception as e:
+            log.debug(f"Discord tab not found yet: {e!r}")
 
 
 async def fetch_vencord():
-    async with ClientSession() as session:
-        res = await session.get("https://raw.githubusercontent.com/Vencord/builds/main/browser.js",
-                                ssl=create_default_context(cafile="/etc/ssl/cert.pem"))
+    """Download the current Vencord browser build.
 
-        if res.ok:
-            return await res.text()
+    Raises instead of returning None, so a network problem surfaces as a
+    clear error (and gets retried by the watchdog) rather than a TypeError
+    when the script is concatenated.
+    """
+    async with ClientSession() as session:
+        res = await session.get(VENCORD_URL,
+                                ssl=create_default_context(cafile="/etc/ssl/cert.pem"),
+                                timeout=30)
+
+        if not res.ok:
+            raise RuntimeError(f"Fetching Vencord failed with HTTP {res.status}")
+
+        return await res.text()
 
 
 async def setup_discord_tab(tab: Tab):
