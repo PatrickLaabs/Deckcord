@@ -27,6 +27,7 @@ import {
 } from "./components/VoiceChatViews";
 import { UploadScreenshot } from "./components/UploadScreenshot";
 import { OpenDiscordButton } from "./components/buttons/OpenCloseDiscordButton";
+import { UpdateBanner, notifyIfUpdateAvailable } from "./components/UpdateBanner";
 import {
   call,
   routerHook,
@@ -194,6 +195,7 @@ export default definePlugin(() => {
       setPlaying();
     }).unregister;
   const unpatchMenu = patchMenu();
+  notifyIfUpdateAvailable();
 
   const setPlaying = () => {
     const app = Router.MainRunningApp;
@@ -230,7 +232,12 @@ export default definePlugin(() => {
 
   return {
     title: <div className={staticClasses.Title}>Deckcord</div>,
-    content: <Content />,
+    content: (
+      <>
+        <Content />
+        <UpdateBanner />
+      </>
+    ),
     icon: <FaDiscord />,
     onDismount() {
       unpatchMenu();

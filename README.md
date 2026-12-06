@@ -49,7 +49,11 @@ Deckcord is installed from this repository's [GitHub releases](https://github.co
 5. Press **Install** and confirm.
 6. Open **Discord** from the Steam menu and log in (QR code login works).
 
-To update, install from the same URL again. It always points to the newest release.
+### Updates
+
+Deckcord checks this repository's releases when it loads. If there is a newer version you get a notification, and an **Update** button appears at the bottom of Deckcord in the Quick Access Menu. Decky then asks for confirmation, checks the download against the SHA-256 published by GitHub and replaces the plugin; your Discord login is kept.
+
+Installing from the URL above again also always gets you the newest release.
 
 ### Upgrading from the original Deckcord
 

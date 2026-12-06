@@ -14,7 +14,9 @@ from subprocess import PIPE
 
 import sys
 
-from decky import logger, DECKY_PLUGIN_DIR, DECKY_USER, DECKY_USER_HOME, emit  # type: ignore
+from decky import logger, DECKY_PLUGIN_DIR, DECKY_PLUGIN_VERSION, DECKY_USER, DECKY_USER_HOME, emit  # type: ignore
+from aiohttp import ClientSession, ClientTimeout  # type: ignore
+from ssl import create_default_context
 from pwd import getpwnam
 from logging import INFO
 
@@ -49,6 +51,18 @@ async def stream_watcher(stream, is_err=False):
             logger.debug("ERROR: " + line)
         else:
             logger.debug(line)
+
+
+RELEASES_API = "https://api.github.com/repos/PatrickLaabs/Deckcord/releases/latest"
+RELEASE_ASSET = "Deckcord.zip"
+
+
+def parse_version(v: str):
+    """'v1.2.3' / '1.2.3' -> (1, 2, 3); anything unparsable sorts lowest."""
+    try:
+        return tuple(int(x) for x in v.strip().lstrip("v").split("-")[0].split("."))
+    except ValueError:
+        return ()
 
 
 # The CDP handle of the Discord tab, used to forward gamepad input as real
@@ -250,6 +264,46 @@ class Plugin:
     async def disconnect_vc(cls):
         logger.info("Disconnecting vc")
         return await cls.evt_handler.disconnect_vc()
+
+    @classmethod
+    async def check_for_update(cls):
+        """Look up the latest GitHub release of this fork.
+
+        Only GitHub releases of PatrickLaabs/Deckcord are considered. The
+        sha256 digest GitHub publishes for the asset is passed on to Decky,
+        which verifies the download before installing.
+        """
+        result = {"current": DECKY_PLUGIN_VERSION, "update_available": False}
+        try:
+            async with ClientSession(timeout=ClientTimeout(total=15)) as session:
+                res = await session.get(
+                    RELEASES_API,
+                    headers={"Accept": "application/vnd.github+json"},
+                    ssl=create_default_context(cafile="/etc/ssl/cert.pem"),
+                )
+                if not res.ok:
+                    result["error"] = f"GitHub answered HTTP {res.status}"
+                    return result
+                release = await res.json()
+
+            asset = next((a for a in release.get("assets", []) if a.get("name") == RELEASE_ASSET), None)
+            latest = release.get("tag_name", "").lstrip("v")
+            result["latest"] = latest
+            if asset is None:
+                result["error"] = f"Release {latest} has no {RELEASE_ASSET}"
+                return result
+
+            digest = asset.get("digest") or ""
+            result.update({
+                "url": asset["browser_download_url"],
+                "hash": digest.removeprefix("sha256:") if digest.startswith("sha256:") else "",
+                "notes_url": release.get("html_url"),
+                "update_available": parse_version(latest) > parse_version(DECKY_PLUGIN_VERSION),
+            })
+        except Exception as e:
+            logger.warning(f"Update check failed: {e!r}")
+            result["error"] = str(e)
+        return result
 
     @classmethod
     async def gamepad_action(cls, action):
