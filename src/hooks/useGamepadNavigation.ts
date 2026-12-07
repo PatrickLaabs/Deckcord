@@ -1,4 +1,5 @@
 import { call } from "@decky/api";
+import { Navigation } from "@decky/ui";
 import { useEffect } from "react";
 
 // Values of Steam's ControllerInputGamepadButton enum (see @decky/ui).
@@ -37,7 +38,6 @@ const BUTTON_ACTIONS: Record<number, string> = {
   [BTN.LSTICK_LEFT]: "left",
   [BTN.LSTICK_RIGHT]: "right",
   [BTN.A]: "confirm",
-  [BTN.B]: "back",
   [BTN.X]: "next",
   [BTN.VIEW]: "prev",
   [BTN.Y]: "quick_switcher",
@@ -52,6 +52,9 @@ const BUTTON_ACTIONS: Record<number, string> = {
 const REPEATING = new Set(["up", "down", "left", "right", "page_up", "page_down", "prev_channel", "next_channel"]);
 const REPEAT_DELAY_MS = 400;
 const REPEAT_INTERVAL_MS = 90;
+
+// B: tap = Escape inside Discord (close popouts, cancel), hold = leave Discord.
+const HOLD_TO_LEAVE_MS = 700;
 
 // While the Quick Access Menu or the Steam menu is open on top of Discord, the
 // buttons belong to Steam. m_eOpenSideMenu is Steam-internal, so if it ever
@@ -79,7 +82,28 @@ export function useGamepadNavigation(enabled: boolean) {
       repeaters.delete(button);
     };
 
+    let bPressedAt: number | null = null;
+    let bLeaveTimer: number | undefined;
+
+    const handleB = (pressed: boolean) => {
+      if (pressed) {
+        if (bPressedAt !== null || isSideMenuOpen()) return;
+        bPressedAt = Date.now();
+        bLeaveTimer = window.setTimeout(() => {
+          bPressedAt = null;
+          Navigation.NavigateBack();
+        }, HOLD_TO_LEAVE_MS);
+        return;
+      }
+      if (bPressedAt === null) return;
+      clearTimeout(bLeaveTimer);
+      bPressedAt = null;
+      call("gamepad_action", "back");
+    };
+
     const handle = (button: number, pressed: boolean) => {
+      if (button === BTN.B) return handleB(pressed);
+
       const action = BUTTON_ACTIONS[button];
       if (!action) return;
 
@@ -117,6 +141,7 @@ export function useGamepadNavigation(enabled: boolean) {
 
     return () => {
       registration.unregister();
+      clearTimeout(bLeaveTimer);
       for (const button of [...repeaters.keys()]) stopRepeat(button);
     };
   }, [enabled]);

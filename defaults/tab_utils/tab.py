@@ -90,7 +90,8 @@ async def setup_discord_tab(tab: Tab):
                 "Object.hasOwn = (obj, prop) => Object.prototype.hasOwnProperty.call(obj, prop)" +
                 await fetch_vencord() +
                 open(Path(__file__).parent.parent.joinpath("deckcord_client.js"), "r").read() +
-                open(Path(__file__).parent.parent.joinpath("webrtc_client.js"), "r").read(),
+                open(Path(__file__).parent.parent.joinpath("webrtc_client.js"), "r").read() +
+                open(Path(__file__).parent.parent.joinpath("gamepad_nav.js"), "r").read(),
             "runImmediately": True
         }
     })

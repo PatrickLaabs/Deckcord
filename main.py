@@ -72,13 +72,17 @@ DISCORD_TAB = None
 # CDP modifier bits
 ALT, CTRL, SHIFT = 1, 2, 8
 
+# Spatial navigation, handled by gamepad_nav.js inside the Discord page.
+GAMEPAD_NAV = {
+    "up": "window.DECKCORD_NAV?.move('up')",
+    "down": "window.DECKCORD_NAV?.move('down')",
+    "left": "window.DECKCORD_NAV?.move('left')",
+    "right": "window.DECKCORD_NAV?.move('right')",
+    "confirm": "window.DECKCORD_NAV?.activate()",
+}
+
 # action -> (key, code, windowsVirtualKeyCode, modifiers)
 GAMEPAD_KEYS = {
-    "up": ("ArrowUp", "ArrowUp", 38, 0),
-    "down": ("ArrowDown", "ArrowDown", 40, 0),
-    "left": ("ArrowLeft", "ArrowLeft", 37, 0),
-    "right": ("ArrowRight", "ArrowRight", 39, 0),
-    "confirm": ("Enter", "Enter", 13, 0),
     "back": ("Escape", "Escape", 27, 0),
     "next": ("Tab", "Tab", 9, 0),
     "prev": ("Tab", "Tab", 9, SHIFT),
@@ -317,6 +321,10 @@ class Plugin:
                 "document.querySelector('[role=\"textbox\"]')?.focus()")
             await cls.shared_js_tab.ensure_open()
             await setOSK(cls.shared_js_tab, True)
+            return True
+
+        if action in GAMEPAD_NAV:
+            await tab.evaluate(GAMEPAD_NAV[action])
             return True
 
         if action not in GAMEPAD_KEYS:

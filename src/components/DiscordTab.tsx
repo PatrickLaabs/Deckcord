@@ -1,5 +1,5 @@
 import { call, toaster } from "@decky/api"
-import { Router } from "@decky/ui"
+import { Focusable, Router } from "@decky/ui"
 import { useLayoutEffect } from "react"
 import { useGamepadNavigation } from "../hooks/useGamepadNavigation"
 
@@ -29,5 +29,19 @@ export const DiscordTab = () => {
             window.DISCORD_TAB.m_browserView.SetFocus(false);
         }
     })
-    return <div></div>
+    // Swallow Steam's own B handling (which would leave the route right
+    // away); B is handled in useGamepadNavigation: tap = Escape in Discord,
+    // hold = leave.
+    return (
+        <Focusable
+            style={{ width: "100%", height: "100%" }}
+            // focusable itself, so Steam routes the buttons here
+            onActivate={() => { }}
+            noFocusRing
+            onCancelButton={() => { }}
+            onCancelActionDescription="Back (hold to leave Discord)"
+        >
+            <div />
+        </Focusable>
+    )
 }

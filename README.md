@@ -18,14 +18,15 @@ This is a maintained fork of [marios8543/Deckcord](https://github.com/marios8543
 
 ## Controls
 
-While Discord is open, the controller drives Discord's own keyboard navigation. Touch keeps working as before.
+While Discord is open, a bright frame shows where you are. The D-pad jumps to the nearest element in that direction, like in the Steam menus. Touch keeps working; touching the screen hides the frame until you use the controller again.
 
 | Button | Action |
 | --- | --- |
-| D-pad / left stick | Move (arrow keys) |
-| A | Select / send (Enter) |
-| B | Back / close (Escape) |
-| X / View | Next / previous element (Tab / Shift+Tab) |
+| D-pad / left stick | Move the frame (hold to repeat; scrolls lists at the edge) |
+| A | Open / press the framed element; on the message box: open the keyboard |
+| B (tap) | Back: close popouts and menus (Escape) |
+| B (hold) | Leave Discord |
+| X / View | Next / previous element in Discord's own focus order (Tab / Shift+Tab) |
 | Y | Quick switcher: jump to a server, channel or DM by name (Ctrl+K) |
 | Menu (☰) | Write a message: focuses the text box and opens the keyboard |
 | L1 / R1 | Previous / next channel |
