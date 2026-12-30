@@ -62,22 +62,39 @@ async def create_discord_tab():
             log.debug(f"Discord tab not found yet: {e!r}")
 
 
+def _vencord_cache() -> Path:
+    from decky import DECKY_PLUGIN_RUNTIME_DIR  # type: ignore
+    return Path(DECKY_PLUGIN_RUNTIME_DIR) / "vencord-browser.js"
+
+
 async def fetch_vencord():
-    """Download the current Vencord browser build.
+    """Get the Vencord browser build: fresh download, else the cached copy.
 
-    Raises instead of returning None, so a network problem surfaces as a
-    clear error (and gets retried by the watchdog) rather than a TypeError
-    when the script is concatenated.
+    The cache lets Deckcord start without network (e.g. right after waking
+    the Deck before Wi-Fi is back). Raises if neither is available.
     """
-    async with ClientSession() as session:
-        res = await session.get(VENCORD_URL,
-                                ssl=create_default_context(cafile="/etc/ssl/cert.pem"),
-                                timeout=30)
+    cache = _vencord_cache()
+    try:
+        async with ClientSession() as session:
+            res = await session.get(VENCORD_URL,
+                                    ssl=create_default_context(cafile="/etc/ssl/cert.pem"),
+                                    timeout=30)
+            if not res.ok:
+                raise RuntimeError(f"HTTP {res.status}")
+            script = await res.text()
 
-        if not res.ok:
-            raise RuntimeError(f"Fetching Vencord failed with HTTP {res.status}")
+        try:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(script)
+        except OSError as e:
+            log.warning(f"Could not cache Vencord: {e!r}")
+        return script
 
-        return await res.text()
+    except Exception as e:
+        if cache.exists():
+            log.warning(f"Downloading Vencord failed ({e!r}), using cached copy")
+            return cache.read_text()
+        raise RuntimeError(f"Downloading Vencord failed and no cached copy exists: {e!r}")
 
 
 async def setup_discord_tab(tab: Tab):

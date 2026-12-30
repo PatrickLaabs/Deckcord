@@ -113,14 +113,50 @@ async def send_key(tab: Tab, key, code, vk, modifiers):
         **{k: v for k, v in down.items() if k != "text"}, "type": "keyUp"}}, False)
 
 
+# Startup progress, shown in the QAM while Discord is not loaded yet, so a
+# stuck start can be diagnosed on the Deck without digging through logs.
+STATUS = {"phase": "starting", "error": None}
+
+
+def set_status(phase, error=None):
+    STATUS["phase"] = phase
+    STATUS["error"] = error
+    if error:
+        logger.error(f"[{phase}] {error}")
+    else:
+        logger.info(f"Startup phase: {phase}")
+
+
 async def initialize():
     global DISCORD_TAB
+    set_status("creating_tab")
     tab = await create_discord_tab()
     DISCORD_TAB = tab
+    set_status("loading_vencord")
     await setup_discord_tab(tab)
+    set_status("booting_discord")
     await boot_discord(tab)
+    set_status("running")
 
     create_task(watchdog(tab))
+
+
+async def initialize_with_retry():
+    """Keep trying until Discord is up.
+
+    Right after boot or wake-up the network or the Steam client may not be
+    ready yet; a single failed attempt must not leave the plugin dead.
+    """
+    delay = 2
+    while True:
+        try:
+            await initialize()
+            return
+
+        except Exception as e:
+            set_status(STATUS["phase"], f"{e!r} (retrying in {delay}s)")
+            await sleep(delay)
+            delay = min(delay * 2, 30)
 
 
 async def watchdog(tab: Tab):
@@ -139,17 +175,7 @@ async def watchdog(tab: Tab):
             break
 
     logger.info("Discord has died. Re-initializing...")
-
-    delay = 1
-    while True:
-        try:
-            await initialize()
-            break
-
-        except Exception as e:
-            logger.error(f"Re-initializing Discord failed, retrying in {delay}s: {e!r}")
-            await sleep(delay)
-            delay = min(delay * 2, 30)
+    await initialize_with_retry()
 
 
 class Plugin:
@@ -169,9 +195,9 @@ class Plugin:
     @classmethod
     async def _main(cls):
         logger.info("Starting Deckcord backend")
-        await initialize()
-        logger.info("Discord initialized")
 
+        # Start the local server first: the Discord page connects to it as
+        # soon as it loads, and the QAM must be able to show the status.
         cls.server.add_routes(
             [
                 get("/openkb", cls._openkb),
@@ -185,6 +211,8 @@ class Plugin:
         await cls.runner.setup()
         logger.info("Starting server.")
         await TCPSite(cls.runner, BIND_HOST, 65123).start()
+
+        create_task(initialize_with_retry())
 
         cls.shared_js_tab = await get_tab("SharedJSContext")
         await cls.shared_js_tab.open_websocket()
@@ -252,7 +280,7 @@ class Plugin:
 
     @classmethod
     async def get_state(cls):
-        return cls.evt_handler.build_state_dict()
+        return {**cls.evt_handler.build_state_dict(), "backend": dict(STATUS)}
 
     @classmethod
     async def toggle_mute(cls):

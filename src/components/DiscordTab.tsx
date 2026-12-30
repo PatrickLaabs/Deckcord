@@ -2,6 +2,7 @@ import { call, toaster } from "@decky/api"
 import { Focusable, Router } from "@decky/ui"
 import { useLayoutEffect } from "react"
 import { useGamepadNavigation } from "../hooks/useGamepadNavigation"
+import { describePhase } from "./BackendStatus"
 
 export const DiscordTab = () => {
     useGamepadNavigation(true);
@@ -14,9 +15,12 @@ export const DiscordTab = () => {
                 window.DISCORD_TAB.m_browserView.SetFocus(true);
             }
             else {
+                const backend = state?.backend;
                 toaster.toast({
-                    title: "Deckcord",
-                    body: "Deckcord has not loaded yet!"
+                    title: "Deckcord has not loaded yet",
+                    body: backend?.error
+                        ? `${describePhase(backend.phase)} failed: ${backend.error}`
+                        : `${describePhase(backend?.phase)}... Details in the Quick Access Menu.`
                 });
                 Router.Navigate("/library/home");
             }

@@ -28,6 +28,7 @@ import {
 import { UploadScreenshot } from "./components/UploadScreenshot";
 import { OpenDiscordButton } from "./components/buttons/OpenCloseDiscordButton";
 import { UpdateBanner, notifyIfUpdateAvailable } from "./components/UpdateBanner";
+import { BackendStatus } from "./components/BackendStatus";
 import {
   call,
   routerHook,
@@ -50,8 +51,9 @@ const Content = () => {
   const state = useDeckcordState();
   if (!state?.loaded) {
     return (
-      <div style={{ display: "flex", justifyContent: "center" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         <h2>Initializing...</h2>
+        <BackendStatus />
       </div>
     );
   } else if (!state?.logged_in) {
