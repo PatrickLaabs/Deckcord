@@ -6,7 +6,6 @@ from aiohttp import web # type: ignore
 from logging import getLogger
 from gi import require_version # type: ignore
 from asyncio import run_coroutine_threadsafe, get_event_loop
-from subprocess import getoutput
 
 log = getLogger("webrtc")
 
@@ -23,7 +22,7 @@ PIPELINE_DESC = """
   pipewiresrc do-timestamp=true ! videoconvert ! queue !
   vp8enc deadline=1 keyframe-max-dist=2000 ! rtpvp8pay picture-id-mode=15-bit !
   queue ! application/x-rtp,media=video,encoding-name=VP8,payload={video_pt} ! send.
-  pulsesrc device="Recording_{monitor}" ! audioconvert ! audioresample ! queue ! opusenc ! rtpopuspay !
+  pulsesrc device="{monitor}" ! audioconvert ! audioresample ! queue ! opusenc ! rtpopuspay !
   queue ! application/x-rtp,media=audio,encoding-name=OPUS,payload={audio_pt} ! send.
 """
 
@@ -69,7 +68,10 @@ class WebRTCServer:
         self.remote_ws = None
 
     def start_pipeline(self, create_offer=True, audio_pt=96, video_pt=97):
-        audio_monitor = getoutput("pactl get-default-sink").splitlines()[0] + ".monitor"
+        # Stream what the Deck is playing: the monitor of the default output.
+        # @DEFAULT_MONITOR@ is resolved by PipeWire's pulse server, so this
+        # also works when pactl is missing or the sink changes.
+        audio_monitor = "@DEFAULT_MONITOR@"
         log.info(f"Creating pipeline, create_offer: {create_offer}")
         desc = PIPELINE_DESC.format(video_pt=video_pt, audio_pt=audio_pt, monitor=audio_monitor)
         self.pipe = Gst.parse_launch(desc)
