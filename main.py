@@ -6,7 +6,7 @@ from aiohttp.web import (  # type: ignore
     AppRunner,
     TCPSite,
 )
-from asyncio import sleep, create_task, create_subprocess_exec
+from asyncio import wait_for, sleep, create_task, create_subprocess_exec
 import aiohttp_cors  # type: ignore
 from json import dumps
 from pathlib import Path
@@ -398,12 +398,22 @@ class Plugin:
         return await cls.evt_handler.api.get_screen_bounds()
 
     @classmethod
+    async def _golive(cls, stop):
+        try:
+            result = await wait_for(
+                cls.evt_handler.api._store_access_request("$golive", stop=stop), 15)
+        except Exception as e:
+            result = {"error": f"No answer from Discord ({e!r})"}
+        logger.info(f"Go Live {'stop' if stop else 'start'}: {result}")
+        return result
+
+    @classmethod
     async def go_live(cls):
-        await cls.evt_handler.ws.send_json({"type": "$golive", "stop": False})
+        return await cls._golive(False)
 
     @classmethod
     async def stop_go_live(cls):
-        await cls.evt_handler.ws.send_json({"type": "$golive", "stop": True})
+        return await cls._golive(True)
 
     @classmethod
     async def mic_webrtc_answer(cls, answer):

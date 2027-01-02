@@ -1,3 +1,45 @@
+// Start/stop Go Live without hardcoded webpack module ids (they change
+// with every Discord build). Prefer Discord's own action creator, found by
+// its code; fall back to dispatching the action ourselves.
+function toggleGoLive(FluxDispatcher, start) {
+    const channelId = Vencord.Webpack.findStore("SelectedChannelStore").getVoiceChannelId();
+    if (!channelId) return { error: "Not in a voice channel" };
+    const guildId = Vencord.Webpack.Common.ChannelStore.getChannel(channelId)?.guild_id ?? null;
+    const userId = Vencord.Webpack.Common.UserStore.getCurrentUser().id;
+    const streamKey = guildId ? `guild:${guildId}:${channelId}:${userId}` : `call:${channelId}:${userId}`;
+
+    const findAction = (...code) => {
+        try { return Vencord.Webpack.findByCode(...code); } catch (_) { return null; }
+    };
+
+    if (start) {
+        const startStream = findAction('"STREAM_START"', "streamType");
+        if (typeof startStream === "function") {
+            startStream(guildId, channelId, "Activity Panel");
+            return { started: true, via: "action" };
+        }
+        FluxDispatcher.dispatch({
+            type: "STREAM_START",
+            streamType: guildId ? "guild" : "call",
+            guildId,
+            channelId,
+            appContext: "APP",
+            pid: null,
+            sourceId: null,
+            sourceName: null,
+            audioSourceId: null,
+            sound: true,
+            previewDisabled: false,
+        });
+        return { started: true, via: "dispatch" };
+    }
+
+    const stopStream = findAction('"STREAM_STOP"', "streamKey");
+    if (typeof stopStream === "function") stopStream(streamKey);
+    else FluxDispatcher.dispatch({ type: "STREAM_STOP", streamKey, appContext: "APP" });
+    return { stopped: true };
+}
+
 window.Vencord.Plugins.plugins.Deckcord = {
     name: "Deckcord",
     description: "Plugin required for Deckcord to work",
@@ -196,17 +238,13 @@ window.Vencord.Plugins.plugins.Deckcord = {
                                     result = await sendAttachmentToChannel(data.channel_id, data.attachment_b64, "screenshot.jpg");
                                     break;
                                 case "$golive":
-                                    const vc_channel_id = Vencord.Webpack.findStore("SelectedChannelStore").getVoiceChannelId();
-                                    if (!vc_channel_id) return;
-                                    const vc_guild_id = Vencord.Webpack.Common.ChannelStore.getChannel(vc_channel_id).guild_id;
-                                    if (data.stop) Vencord.Webpack.wreq(799808).default(null, null, null);
-                                    else Vencord.Webpack.wreq(799808).default(vc_guild_id, vc_channel_id, "Activity Panel");
-                                    return;
+                                    result = toggleGoLive(FluxDispatcher, !data.stop);
+                                    break;
                                 case "$webrtc":
                                     return
                             }
                         } catch (error) {
-                            result = { error: error }
+                            result = { error: String(error && error.message || error) }
                             if (data.increment == undefined) return;
                         }
                         const payload = {

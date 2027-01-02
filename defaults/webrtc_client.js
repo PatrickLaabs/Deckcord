@@ -59,5 +59,12 @@
         }
     });
 
-    window.navigator.mediaDevices.getDisplayMedia = getRTCStream;
+    // Vencord's WebScreenShare plugin replaces getDisplayMedia with its own
+    // picker when it starts (after this script), which then calls the native
+    // browser capture that doesn't work in the Steam client. Pin ours.
+    Object.defineProperty(window.navigator.mediaDevices, "getDisplayMedia", {
+        configurable: true,
+        get: () => getRTCStream,
+        set: () => console.log("Deckcord: keeping own getDisplayMedia"),
+    });
 })();

@@ -1,7 +1,16 @@
 import { DialogButton } from "@decky/ui";
 import { useDeckcordState } from "../../hooks/useDeckcordState";
 import { FaVideo } from "react-icons/fa";
-import { call } from "@decky/api";
+import { call, toaster } from "@decky/api";
+
+const runGoLive = async (method: "go_live" | "stop_go_live") => {
+  try {
+    const res: any = await call(method);
+    if (res?.error) toaster.toast({ title: "Deckcord Go Live", body: res.error });
+  } catch (e) {
+    toaster.toast({ title: "Deckcord Go Live", body: String(e) });
+  }
+};
 
 export function GoLiveButton() {
   const state = useDeckcordState();
@@ -14,7 +23,7 @@ export function GoLiveButton() {
       return (
         <DialogButton
           onClick={() => {
-            call("go_live");
+            runGoLive("go_live");
           }}
           style={{
             height: "40px",
@@ -30,7 +39,7 @@ export function GoLiveButton() {
       return (
         <DialogButton
           onClick={() => {
-            call("stop_go_live");
+            runGoLive("stop_go_live");
           }}
           style={{
             height: "40px",
